@@ -24,18 +24,25 @@ import kotlinproject.shared.generated.resources.back
 import kotlinproject.shared.generated.resources.formula
 import kotlinproject.shared.generated.resources.molecular_properties
 import kotlinproject.shared.generated.resources.molecular_weight
+import kotlinproject.shared.generated.resources.molecule_load_failed
 import kotlinproject.shared.generated.resources.molecule_not_found
-import kotlinproject.shared.generated.resources.parent_molecule
 import kotlinproject.shared.generated.resources.no_parent_molecule
+import kotlinproject.shared.generated.resources.parent_load_failed
+import kotlinproject.shared.generated.resources.parent_molecule
+import org.example.project.domain.catalog.Molecule
+import org.example.project.ui.LoadError
+import org.example.project.ui.LoadingStatus
+import org.example.project.ui.displayFormula
+import org.example.project.ui.displayName
 import org.example.project.ui.appStringResource as stringResource
 
 @Composable
 fun MoleculeDetailScreen(
     state: MoleculeDetailState,
+    onRetry: () -> Unit,
     onMoleculeClick: (String) -> Unit,
     onBack: () -> Unit,
 ) {
-    val molecule = state.molecule
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -52,62 +59,64 @@ fun MoleculeDetailScreen(
             Text(stringResource(Res.string.back))
         }
 
-        if (molecule == null) {
-            Text(
+        when (state) {
+            MoleculeDetailState.Loading -> LoadingStatus()
+            MoleculeDetailState.Failed -> LoadError(Res.string.molecule_load_failed, onRetry)
+            MoleculeDetailState.NotFound -> Text(
                 text = stringResource(Res.string.molecule_not_found),
                 style = MaterialTheme.typography.titleLarge,
             )
-        } else {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = molecule.pref_name,
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Text(
-                        text = molecule.molecule_chembl_id,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFamily = FontFamily.Monospace,
-                    )
-
-                    HorizontalDivider()
-
-                    Text(
-                        text = stringResource(Res.string.molecular_properties),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        text = "${stringResource(Res.string.formula)}: ${molecule.formula}",
-                    )
-                    Text(
-                        text = "${stringResource(Res.string.molecular_weight)}: ${molecule.molecularWeight} Da",
-                    )
-                }
-            }
-            Text(
-                text = stringResource(Res.string.parent_molecule),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            val parent = state.parentMolecule
-            if (parent == null) {
-                Text(stringResource(Res.string.no_parent_molecule))
-            } else {
-                Card(
-                    onClick = { onMoleculeClick(parent.molecule_chembl_id) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(parent.pref_name, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = parent.molecule_chembl_id,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            is MoleculeDetailState.Loaded -> {
+                MoleculeProperties(state.molecule)
+                Text(
+                    text = stringResource(Res.string.parent_molecule),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                when (val parent = state.parent) {
+                    ParentState.None -> Text(stringResource(Res.string.no_parent_molecule))
+                    ParentState.Loading -> LoadingStatus()
+                    is ParentState.Failed -> LoadError(Res.string.parent_load_failed, onRetry)
+                    is ParentState.Loaded -> Card(
+                        onClick = { onMoleculeClick(parent.molecule.chemblId) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(parent.molecule.displayName, style = MaterialTheme.typography.titleMedium)
+                            Text(parent.molecule.chemblId, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MoleculeProperties(molecule: Molecule) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = molecule.displayName,
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                text = molecule.chemblId,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = FontFamily.Monospace,
+            )
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(Res.string.molecular_properties),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text("${stringResource(Res.string.formula)}: ${molecule.displayFormula}")
+            val weight = molecule.molecularWeight?.takeIf(String::isNotBlank)?.let { "$it Da" } ?: "—"
+            Text("${stringResource(Res.string.molecular_weight)}: $weight")
         }
     }
 }

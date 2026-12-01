@@ -1,8 +1,10 @@
 package org.example.project.domain
 
+import org.example.project.domain.catalog.Molecule
+import org.example.project.domain.catalog.MoleculePage
+
 interface MoleculeRepository {
-    fun getMolecules(): List<Molecule>
-    fun getMolecule(id: String): Molecule?
-    fun getParentMolecule(id: String): Molecule?
+    suspend fun getMolecules(query: String = "", offset: Int = 0, limit: Int = 20): MoleculePage
+    suspend fun getMolecule(id: String): Molecule?
 }
 

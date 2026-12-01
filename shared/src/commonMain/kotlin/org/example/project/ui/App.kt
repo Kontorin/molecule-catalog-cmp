@@ -1,6 +1,5 @@
 package org.example.project.ui
 
-import org.example.project.data.MockMoleculeRepository
 import org.example.project.ui.catalog.CatalogScreen
 import org.example.project.ui.catalog.CatalogViewModel
 import org.example.project.ui.detail.MoleculeDetailScreen
@@ -37,6 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -50,6 +52,7 @@ import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 import kotlinproject.shared.generated.resources.Res
 import kotlinproject.shared.generated.resources.catalog_title
+import kotlinproject.shared.generated.resources.chembl_not_configured
 import kotlinproject.shared.generated.resources.switch_to_dark_theme
 import kotlinproject.shared.generated.resources.switch_to_light_theme
 import kotlinproject.shared.generated.resources.theme_moon
@@ -61,7 +64,11 @@ import org.example.project.ui.appStringResource as stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(language: String = "", onLanguageChange: ((String) -> Unit)? = null) {
-    val repository = remember { MockMoleculeRepository() }
+    val rootOwner = LocalViewModelStoreOwner.current ?: rememberViewModelStoreOwner(parent = null)
+    val connection = viewModel<ChemblConnectionViewModel>(viewModelStoreOwner = rootOwner) {
+        ChemblConnectionViewModel()
+    }
+    val repository = connection.repository
     var darkTheme by remember { mutableStateOf(false) }
 
     val configuration = remember {
@@ -77,7 +84,7 @@ fun App(language: String = "", onLanguageChange: ((String) -> Unit)? = null) {
 
     val backStack = rememberNavBackStack(configuration, Route.List)
 
-    CompositionLocalProvider(LocalAppLanguage provides language) {
+    CompositionLocalProvider(LocalAppLanguage provides language, LocalViewModelStoreOwner provides rootOwner) {
         MoleculeCatalogTheme(darkTheme = darkTheme) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
@@ -122,6 +129,13 @@ fun App(language: String = "", onLanguageChange: ((String) -> Unit)? = null) {
                     )
                 },
             ) { contentPadding ->
+                if (repository == null) {
+                    Text(
+                        text = stringResource(Res.string.chembl_not_configured),
+                        modifier = Modifier.padding(contentPadding).padding(16.dp),
+                    )
+                    return@Scaffold
+                }
                 NavDisplay(
                     backStack = backStack,
                     entryDecorators = listOf(
@@ -145,9 +159,12 @@ fun App(language: String = "", onLanguageChange: ((String) -> Unit)? = null) {
                     entryProvider = entryProvider {
                         entry<Route.List> {
                             val catalogViewModel = viewModel { CatalogViewModel(repository) }
+                            val state by catalogViewModel.state.collectAsStateWithLifecycle()
                             CatalogScreen(
-                                state = catalogViewModel.state,
+                                state = state,
                                 onQueryChange = catalogViewModel::onQueryChange,
+                                onLoadNextPage = catalogViewModel::onLoadNextPage,
+                                onRetry = catalogViewModel::onRetry,
                                 onMoleculeClick = { id ->
                                     backStack.add(Route.Detail(id))
                                 },
@@ -158,8 +175,10 @@ fun App(language: String = "", onLanguageChange: ((String) -> Unit)? = null) {
                             val detailViewModel = viewModel {
                                 MoleculeDetailViewModel(repository, route.id)
                             }
+                            val state by detailViewModel.state.collectAsStateWithLifecycle()
                             MoleculeDetailScreen(
-                                state = detailViewModel.state,
+                                state = state,
+                                onRetry = detailViewModel::onRetry,
                                 onMoleculeClick = { id ->
                                     backStack.add(Route.Detail(id))
                                 },

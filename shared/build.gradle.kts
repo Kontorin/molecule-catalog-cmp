@@ -1,5 +1,8 @@
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.StringReader
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -7,6 +10,18 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.buildkonfig)
+}
+
+val localBaseUrl = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText
+    .map { text -> Properties().apply { load(StringReader(text)) }.getProperty("BASE_URL", "") }
+val chemblBaseUrl = providers.gradleProperty("BASE_URL").orElse(localBaseUrl).orElse("")
+
+buildkonfig {
+    packageName = "org.example.project.config"
+    defaultConfigs {
+        buildConfigField(STRING, "BASE_URL", chemblBaseUrl.get().trim())
+    }
 }
 
 composeCompiler {
@@ -71,6 +86,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
             implementation(libs.jetbrains.navigation3.ui)
             implementation(libs.kotlinx.coroutinesCore)
+            implementation(libs.kotlinx.immutable)
             implementation(libs.kotlinx.serializationJson)
             implementation(libs.ktor.client.core)
         }
@@ -79,6 +95,13 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.cio)
+        }
+        jvmTest.dependencies {
+            implementation(libs.kotlin.testJunit)
+            implementation(libs.kotlinx.coroutinesTest)
+        }
+        webMain.dependencies {
+            implementation(libs.kotlinx.browser)
         }
         jsMain.dependencies {
             implementation(libs.wrappers.browser)
