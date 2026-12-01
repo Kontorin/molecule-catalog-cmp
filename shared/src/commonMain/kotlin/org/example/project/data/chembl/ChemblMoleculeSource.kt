@@ -2,6 +2,7 @@ package org.example.project.data.chembl
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngineFactory
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.request.accept
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsText
@@ -35,6 +36,14 @@ class ChemblMoleculeSource(baseUrl: String) : MoleculeRepository, AutoCloseable 
 
     private val client = HttpClient(chemblEngine()) {
         expectSuccess = false
+        HttpResponseValidator {
+            handleResponseExceptionWithRequest { error, _ ->
+                // Ktor's Wasm Fetch bridge wraps rejected requests in kotlin.Error.
+                if (error is Error && error.message == "Fail to fetch") {
+                    throw IllegalStateException("ChEMBL network request failed", error)
+                }
+            }
+        }
     }
     private val json = Json { ignoreUnknownKeys = true }
 
