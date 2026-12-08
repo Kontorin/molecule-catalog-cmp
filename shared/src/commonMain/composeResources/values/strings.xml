@@ -14,4 +14,12 @@
     <string name="nothing_found">Ничего не найдено</string>
     <string name="parent_molecule">Родительское соединение</string>
     <string name="no_parent_molecule">Отдельной родительской записи в каталоге нет</string>
+    <string name="loading">Загрузка…</string>
+    <string name="retry">Повторить</string>
+    <string name="catalog_load_failed">Не удалось загрузить каталог</string>
+    <string name="next_page_load_failed">Не удалось загрузить следующую страницу</string>
+    <string name="molecule_load_failed">Не удалось загрузить молекулу</string>
+    <string name="parent_load_failed">Не удалось загрузить родительское соединение</string>
+    <string name="chembl_not_configured">Задайте BASE_URL для ChEMBL и пересоберите приложение</string>
+    <string name="scroll_to_top">Наверх</string>
 </resources>
