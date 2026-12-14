@@ -24,5 +24,9 @@ kotlin {
 
             implementation(libs.compose.ui)
         }
+        webMain.dependencies {
+            implementation(libs.kotlinx.browser)
+            implementation(libs.kotlinx.coroutinesCore)
+        }
     }
 }

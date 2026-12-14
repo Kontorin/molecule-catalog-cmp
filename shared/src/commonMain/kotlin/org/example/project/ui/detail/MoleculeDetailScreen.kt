@@ -2,6 +2,7 @@ package org.example.project.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,11 +30,14 @@ import kotlinproject.shared.generated.resources.molecule_not_found
 import kotlinproject.shared.generated.resources.no_parent_molecule
 import kotlinproject.shared.generated.resources.parent_load_failed
 import kotlinproject.shared.generated.resources.parent_molecule
+import kotlinproject.shared.generated.resources.parent_unavailable_offline
 import org.example.project.domain.catalog.Molecule
+import org.example.project.ui.CachedDataLabel
 import org.example.project.ui.LoadError
 import org.example.project.ui.LoadingStatus
 import org.example.project.ui.displayFormula
 import org.example.project.ui.displayName
+import org.example.project.ui.favorites.FavoriteToggle
 import org.example.project.ui.appStringResource as stringResource
 
 @Composable
@@ -42,6 +46,8 @@ fun MoleculeDetailScreen(
     onRetry: () -> Unit,
     onMoleculeClick: (String) -> Unit,
     onBack: () -> Unit,
+    favorite: Boolean,
+    onToggleFavorite: (Molecule) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -67,13 +73,15 @@ fun MoleculeDetailScreen(
                 style = MaterialTheme.typography.titleLarge,
             )
             is MoleculeDetailState.Loaded -> {
-                MoleculeProperties(state.molecule)
+                if (state.fromCache) CachedDataLabel()
+                MoleculeProperties(state.molecule, favorite) { onToggleFavorite(state.molecule) }
                 Text(
                     text = stringResource(Res.string.parent_molecule),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 when (val parent = state.parent) {
                     ParentState.None -> Text(stringResource(Res.string.no_parent_molecule))
+                    ParentState.Unavailable -> LoadError(Res.string.parent_unavailable_offline, onRetry)
                     ParentState.Loading -> LoadingStatus()
                     is ParentState.Failed -> LoadError(Res.string.parent_load_failed, onRetry)
                     is ParentState.Loaded -> Card(
@@ -92,21 +100,23 @@ fun MoleculeDetailScreen(
 }
 
 @Composable
-private fun MoleculeProperties(molecule: Molecule) {
+private fun MoleculeProperties(molecule: Molecule, favorite: Boolean, onToggleFavorite: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = molecule.displayName,
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                text = molecule.chemblId,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = FontFamily.Monospace,
-            )
+            Row {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(molecule.displayName, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        text = molecule.chemblId,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+                FavoriteToggle(favorite, onToggleFavorite)
+            }
 
             HorizontalDivider()
 

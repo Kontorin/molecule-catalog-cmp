@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinproject.shared.generated.resources.Res
+import kotlinproject.shared.generated.resources.cached_data
 import kotlinproject.shared.generated.resources.loading
 import kotlinproject.shared.generated.resources.retry
 import org.example.project.domain.catalog.Molecule
@@ -30,6 +32,15 @@ internal fun LoadError(message: StringResource, onRetry: () -> Unit) {
         Text(appStringResource(message), modifier = Modifier.weight(1f))
         TextButton(onClick = onRetry) { Text(appStringResource(Res.string.retry)) }
     }
+}
+
+@Composable
+internal fun CachedDataLabel() {
+    Text(
+        text = appStringResource(Res.string.cached_data),
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelLarge,
+    )
 }
 
 internal val Molecule.displayName: String

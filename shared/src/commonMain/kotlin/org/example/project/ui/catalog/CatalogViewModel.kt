@@ -69,14 +69,24 @@ class CatalogViewModel internal constructor(
         val merger = checkNotNull(pageMerger)
         show(current.copy(append = AppendState.Loading))
         request = viewModelScope.launch {
-            val result = loadResult { loadPage(query, offset, merger) }
+            val result = loadResult { loadPage(query, offset, merger, current.fromCache) }
             show(result.getOrElse { current.copy(append = AppendState.Failed) })
         }
     }
 
-    private suspend fun loadPage(query: String, offset: Int, merger: CatalogPageMerger): CatalogContent {
+    private suspend fun loadPage(
+        query: String,
+        offset: Int,
+        merger: CatalogPageMerger,
+        hasCachedPages: Boolean = false,
+    ): CatalogContent {
         val page = repository.getMolecules(query = query, offset = offset)
-        return CatalogContent.Results(merger.append(page.items), page.totalCount, page.nextOffset)
+        return CatalogContent.Results(
+            molecules = merger.append(page.items),
+            totalCount = page.totalCount,
+            nextOffset = page.nextOffset,
+            fromCache = hasCachedPages || page.fromCache,
+        )
     }
 
     override fun onCleared() {

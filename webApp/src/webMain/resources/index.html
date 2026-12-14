@@ -28,6 +28,38 @@
                               repeatCount="indefinite"/>
         </circle>
     </svg>
-    <script type="application/javascript" src="webApp.js"></script>
+    <script>
+        async function prepareOfflineAccess() {
+            const workers = navigator.serviceWorker;
+            if (!workers) return;
+
+            const registrationRequest = workers.register("service-worker.js").catch(() => null);
+            if (workers.controller) return;
+
+            const registration = await registrationRequest;
+            const worker = registration?.installing || registration?.waiting || registration?.active;
+            if (!worker || workers.controller || worker.state === "activated") return;
+
+            // Load the bundle under service worker control so the first visit caches it.
+            await new Promise((resolve) => {
+                function checkState() {
+                    if (!workers.controller && worker.state !== "redundant") return;
+                    workers.removeEventListener("controllerchange", checkState);
+                    worker.removeEventListener("statechange", checkState);
+                    resolve();
+                }
+
+                workers.addEventListener("controllerchange", checkState);
+                worker.addEventListener("statechange", checkState);
+                checkState();
+            });
+        }
+
+        prepareOfflineAccess().then(() => {
+            const script = document.createElement("script");
+            script.src = "webApp.js";
+            document.body.appendChild(script);
+        });
+    </script>
 </body>
 </html>
