@@ -9,5 +9,8 @@ sealed interface Route : NavKey {
     data object List : Route
 
     @Serializable
+    data object Favorites : Route
+
+    @Serializable
     data class Detail(val id: String) : Route
 }

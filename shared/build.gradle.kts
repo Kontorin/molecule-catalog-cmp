@@ -84,6 +84,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
+            api(libs.androidx.navigation3.runtime)
             implementation(libs.jetbrains.navigation3.ui)
             implementation(libs.kotlinx.coroutinesCore)
             implementation(libs.kotlinx.immutable)

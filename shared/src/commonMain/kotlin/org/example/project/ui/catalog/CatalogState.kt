@@ -16,6 +16,7 @@ sealed interface CatalogContent {
         val totalCount: Int,
         val nextOffset: Int?,
         val append: AppendState = AppendState.Idle,
+        val fromCache: Boolean = false,
     ) : CatalogContent
 }
 

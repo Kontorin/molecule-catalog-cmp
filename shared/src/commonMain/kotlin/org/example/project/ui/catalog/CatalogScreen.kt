@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,13 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinproject.shared.generated.resources.Res
-import kotlinproject.shared.generated.resources.catalog_load_failed
 import kotlinproject.shared.generated.resources.entries_in_catalog
-import kotlinproject.shared.generated.resources.formula
 import kotlinproject.shared.generated.resources.library_title
 import kotlinproject.shared.generated.resources.next_page_load_failed
 import kotlinproject.shared.generated.resources.nothing_found
@@ -44,10 +39,11 @@ import kotlinproject.shared.generated.resources.scroll_to_top
 import kotlinx.coroutines.launch
 import kotlinproject.shared.generated.resources.search_by_name
 import kotlinx.coroutines.flow.first
+import org.example.project.domain.catalog.Molecule
+import org.example.project.ui.CachedDataLabel
 import org.example.project.ui.LoadError
 import org.example.project.ui.LoadingStatus
-import org.example.project.ui.displayFormula
-import org.example.project.ui.displayName
+import org.jetbrains.compose.resources.StringResource
 import org.example.project.ui.appStringResource as stringResource
 
 private const val HEADER_ITEMS = 2
@@ -60,6 +56,10 @@ fun CatalogScreen(
     onLoadNextPage: (CatalogContent.Results) -> Unit,
     onRetry: () -> Unit,
     onMoleculeClick: (String) -> Unit,
+    favoriteIds: Set<String>,
+    selectedId: String?,
+    onToggleFavorite: (Molecule) -> Unit,
+    loadError: StringResource,
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -117,13 +117,14 @@ fun CatalogScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                         )
+                        if (content.fromCache) CachedDataLabel()
                     }
                 }
             }
 
             when (content) {
                 CatalogContent.Loading -> item { LoadingStatus() }
-                CatalogContent.Failed -> item { LoadError(Res.string.catalog_load_failed, onRetry) }
+                CatalogContent.Failed -> item { LoadError(loadError, onRetry) }
                 is CatalogContent.Results -> {
                     if (content.molecules.isEmpty() && content.nextOffset == null) {
                         item {
@@ -134,33 +135,13 @@ fun CatalogScreen(
                         }
                     }
                     items(items = content.molecules, key = { it.chemblId }) { molecule ->
-                        Card(
+                        MoleculeListCard(
+                            molecule = molecule,
+                            selected = molecule.chemblId == selectedId,
+                            favorite = molecule.chemblId in favoriteIds,
                             onClick = { onMoleculeClick(molecule.chemblId) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = molecule.displayName,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(
-                                    text = molecule.chemblId,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontFamily = FontFamily.Monospace,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                                Text(
-                                    text = "${stringResource(Res.string.formula)}: ${molecule.displayFormula}",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                        }
+                            onToggleFavorite = { onToggleFavorite(molecule) },
+                        )
                     }
                     when (content.append) {
                         AppendState.Idle -> Unit

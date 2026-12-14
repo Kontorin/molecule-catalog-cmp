@@ -22,4 +22,11 @@
     <string name="parent_load_failed">Could not load the parent compound</string>
     <string name="chembl_not_configured">Set BASE_URL for ChEMBL and rebuild the app</string>
     <string name="scroll_to_top">Back to top</string>
+    <string name="open_catalog">Open catalog</string>
+    <string name="favorites">Favorites</string>
+    <string name="empty_favorites">No favorites yet</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+    <string name="cached_data">Data from cache</string>
+    <string name="select_molecule">Select a molecule to see its properties</string>
 </resources>

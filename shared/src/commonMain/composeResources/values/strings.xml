@@ -22,4 +22,11 @@
     <string name="parent_load_failed">Не удалось загрузить родительское соединение</string>
     <string name="chembl_not_configured">Задайте BASE_URL для ChEMBL и пересоберите приложение</string>
     <string name="scroll_to_top">Наверх</string>
+    <string name="open_catalog">Открыть каталог</string>
+    <string name="favorites">Избранное</string>
+    <string name="empty_favorites">В избранном пока ничего нет</string>
+    <string name="add_favorite">Добавить в избранное</string>
+    <string name="remove_favorite">Убрать из избранного</string>
+    <string name="cached_data">Данные из кэша</string>
+    <string name="select_molecule">Выберите молекулу, чтобы увидеть её свойства</string>
 </resources>

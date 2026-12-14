@@ -6,7 +6,11 @@ sealed interface MoleculeDetailState {
     data object Loading : MoleculeDetailState
     data object Failed : MoleculeDetailState
     data object NotFound : MoleculeDetailState
-    data class Loaded(val molecule: Molecule, val parent: ParentState) : MoleculeDetailState
+    data class Loaded(
+        val molecule: Molecule,
+        val parent: ParentState,
+        val fromCache: Boolean = false,
+    ) : MoleculeDetailState
 }
 
 sealed interface ParentState {

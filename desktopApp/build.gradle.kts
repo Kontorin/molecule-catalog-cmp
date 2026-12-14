@@ -21,7 +21,7 @@ compose.desktop {
         mainClass = "org.example.project.MainKt"
 
         providers.gradleProperty("appLanguage").orNull?.let { language ->
-            jvmArgs += "-Duser.language=$language"
+            jvmArgs += listOf("-Duser.language=$language", "-DmoleculeCatalog.appLanguage=$language")
         }
 
         nativeDistributions {

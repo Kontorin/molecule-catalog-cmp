@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.example.project.domain.MoleculeRepository
-import org.example.project.domain.catalog.Molecule
 import org.example.project.ui.loadResult
 
 class MoleculeDetailViewModel(private val repository: MoleculeRepository, private val id: String) : ViewModel() {
@@ -22,8 +21,9 @@ class MoleculeDetailViewModel(private val repository: MoleculeRepository, privat
             MoleculeDetailState.Failed -> loadMolecule()
             is MoleculeDetailState.Loaded -> {
                 val failedParent = current.parent as? ParentState.Failed ?: return
-                mutableState.value = current.copy(parent = ParentState.Loading)
-                viewModelScope.launch { loadParent(current.molecule, failedParent.id) }
+                val loadingParent = current.copy(parent = ParentState.Loading)
+                mutableState.value = loadingParent
+                viewModelScope.launch { loadParent(loadingParent, failedParent.id) }
             }
             MoleculeDetailState.Loading, MoleculeDetailState.NotFound -> Unit
         }
@@ -32,31 +32,37 @@ class MoleculeDetailViewModel(private val repository: MoleculeRepository, privat
     private fun loadMolecule() {
         mutableState.value = MoleculeDetailState.Loading
         viewModelScope.launch {
-            val result = loadResult { repository.getMolecule(id) }
-            if (result.isFailure) {
+            val lookup = loadResult { repository.getMoleculeWithSource(id) }.getOrNull()
+            if (lookup == null) {
                 mutableState.value = MoleculeDetailState.Failed
                 return@launch
             }
-            val molecule = result.getOrNull()
+            val molecule = lookup.molecule
             if (molecule == null) {
                 mutableState.value = MoleculeDetailState.NotFound
                 return@launch
             }
             val parentId = molecule.parentChemblId?.trim()?.takeIf { it.isNotEmpty() && it != molecule.chemblId }
-            mutableState.value = MoleculeDetailState.Loaded(
+            val detail = MoleculeDetailState.Loaded(
                 molecule,
                 if (parentId == null) ParentState.None else ParentState.Loading,
+                fromCache = lookup.fromCache,
             )
-            if (parentId != null) loadParent(molecule, parentId)
+            mutableState.value = detail
+            if (parentId != null) loadParent(detail, parentId)
         }
     }
 
-    private suspend fun loadParent(molecule: Molecule, parentId: String) {
-        val result = loadResult { repository.getMolecule(parentId) }
-        val parent = result.fold(
-            onSuccess = { if (it == null) ParentState.None else ParentState.Loaded(it) },
-            onFailure = { ParentState.Failed(parentId) },
+    private suspend fun loadParent(detail: MoleculeDetailState.Loaded, parentId: String) {
+        val lookup = loadResult { repository.getMoleculeWithSource(parentId) }.getOrNull()
+        val parent = when {
+            lookup == null -> ParentState.Failed(parentId)
+            lookup.molecule == null -> ParentState.None
+            else -> ParentState.Loaded(lookup.molecule)
+        }
+        mutableState.value = detail.copy(
+            parent = parent,
+            fromCache = detail.fromCache || lookup?.fromCache == true,
         )
-        mutableState.value = MoleculeDetailState.Loaded(molecule, parent)
     }
 }
