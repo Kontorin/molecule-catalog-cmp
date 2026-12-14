@@ -15,6 +15,7 @@ sealed interface MoleculeDetailState {
 
 sealed interface ParentState {
     data object None : ParentState
+    data object Unavailable : ParentState
     data object Loading : ParentState
     data class Failed(val id: String) : ParentState
     data class Loaded(val molecule: Molecule) : ParentState

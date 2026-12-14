@@ -30,6 +30,7 @@ import kotlinproject.shared.generated.resources.molecule_not_found
 import kotlinproject.shared.generated.resources.no_parent_molecule
 import kotlinproject.shared.generated.resources.parent_load_failed
 import kotlinproject.shared.generated.resources.parent_molecule
+import kotlinproject.shared.generated.resources.parent_unavailable_offline
 import org.example.project.domain.catalog.Molecule
 import org.example.project.ui.CachedDataLabel
 import org.example.project.ui.LoadError
@@ -80,6 +81,7 @@ fun MoleculeDetailScreen(
                 )
                 when (val parent = state.parent) {
                     ParentState.None -> Text(stringResource(Res.string.no_parent_molecule))
+                    ParentState.Unavailable -> LoadError(Res.string.parent_unavailable_offline, onRetry)
                     ParentState.Loading -> LoadingStatus()
                     is ParentState.Failed -> LoadError(Res.string.parent_load_failed, onRetry)
                     is ParentState.Loaded -> Card(

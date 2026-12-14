@@ -25,10 +25,16 @@ private class SharedPreferencesStore(private val preferences: SharedPreferences)
     }
 
     override fun put(key: String, value: String) {
-        try {
-            preferences.edit().putString(key, value).apply()
-        } catch (_: RuntimeException) {
-            // The application can continue if the preferences are unavailable.
+        synchronized(preferences) {
+            try {
+                preferences.edit().putString(key, value).apply()
+            } catch (_: RuntimeException) {
+                // The application can continue if the preferences are unavailable.
+            }
         }
+    }
+
+    override suspend fun update(key: String, transform: (String?) -> String) {
+        synchronized(preferences) { put(key, transform(get(key))) }
     }
 }

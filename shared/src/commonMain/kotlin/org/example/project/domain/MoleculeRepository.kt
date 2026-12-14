@@ -10,5 +10,9 @@ interface MoleculeRepository {
     suspend fun getMoleculeWithSource(id: String): MoleculeLookup = MoleculeLookup(getMolecule(id))
 }
 
-data class MoleculeLookup(val molecule: Molecule?, val fromCache: Boolean = false)
+data class MoleculeLookup(
+    val molecule: Molecule?,
+    val fromCache: Boolean = false,
+    val isSummary: Boolean = false,
+)
 

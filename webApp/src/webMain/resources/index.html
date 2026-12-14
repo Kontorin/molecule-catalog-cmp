@@ -29,27 +29,29 @@
         </circle>
     </svg>
     <script>
-        function prepareOfflineAccess() {
+        async function prepareOfflineAccess() {
             const workers = navigator.serviceWorker;
-            if (!workers) return Promise.resolve();
+            if (!workers) return;
 
-            const registration = workers.register("service-worker.js").catch(() => undefined);
-            if (workers.controller) return Promise.resolve();
+            const registrationRequest = workers.register("service-worker.js").catch(() => null);
+            if (workers.controller) return;
 
-            // Let the worker see the first bundle and WebAssembly requests, with a fallback
-            // when registration is unavailable or slow.
-            return new Promise((resolve) => {
-                function finish() {
-                    clearTimeout(timeout);
-                    workers.removeEventListener("controllerchange", finish);
+            const registration = await registrationRequest;
+            const worker = registration?.installing || registration?.waiting || registration?.active;
+            if (!worker || workers.controller || worker.state === "activated") return;
+
+            // Load the bundle under service worker control so the first visit caches it.
+            await new Promise((resolve) => {
+                function checkState() {
+                    if (!workers.controller && worker.state !== "redundant") return;
+                    workers.removeEventListener("controllerchange", checkState);
+                    worker.removeEventListener("statechange", checkState);
                     resolve();
                 }
 
-                const timeout = setTimeout(finish, 5000);
-                workers.addEventListener("controllerchange", finish);
-                registration.then((worker) => {
-                    if (!worker || workers.controller) finish();
-                });
+                workers.addEventListener("controllerchange", checkState);
+                worker.addEventListener("statechange", checkState);
+                checkState();
             });
         }
 

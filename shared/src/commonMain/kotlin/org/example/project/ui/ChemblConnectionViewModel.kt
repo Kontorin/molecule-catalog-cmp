@@ -1,6 +1,7 @@
 package org.example.project.ui
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import org.example.project.config.BuildKonfig
 import org.example.project.data.chembl.CachedMoleculeRepository
 import org.example.project.data.chembl.ChemblMoleculeSource
@@ -12,7 +13,7 @@ internal class ChemblConnectionViewModel(
     baseUrl: String = BuildKonfig.BASE_URL,
     store: KeyValueStore? = null,
 ) : ViewModel() {
-    val favorites = store?.let(::FavoritesStore)
+    val favorites = store?.let { FavoritesStore(it, viewModelScope) }
 
     private val source = try {
         baseUrl.takeIf(String::isNotBlank)?.let { url ->

@@ -7,6 +7,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.example.project.data.favorites.FavoritesStore
@@ -43,17 +44,19 @@ internal class CachedMoleculeRepository(
 
     override suspend fun getMoleculeWithSource(id: String): MoleculeLookup = loadWithCache(
         load = { source -> MoleculeLookup(source.getMolecule(id)) },
-        read = { findMolecule(id)?.let { molecule -> MoleculeLookup(molecule, fromCache = true) } },
+        read = { findMolecule(id) },
         write = { lookup -> lookup.molecule?.let(::rememberDetail) },
     )
 
-    private suspend fun <T> loadWithCache(
+    private suspend fun <T : Any> loadWithCache(
         load: suspend (MoleculeRepository) -> T,
         read: () -> T?,
         write: (T) -> Unit,
     ): T {
         val result = try {
-            load(checkNotNull(network) { "ChEMBL is not configured" })
+            val source = checkNotNull(network) { "ChEMBL is not configured" }
+            withTimeoutOrNull(NETWORK_TIMEOUT_MS) { load(source) }
+                ?: error("ChEMBL request timed out")
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -78,10 +81,14 @@ internal class CachedMoleculeRepository(
         store.put(DETAILS_KEY, Json.encodeToString((listOf(molecule) + recent).take(MAX_DETAILS)))
     }
 
-    private fun findMolecule(id: String): Molecule? =
-        readDetails().firstOrNull { it.chemblId == id }
-            ?: favorites.find(id)
+    private fun findMolecule(id: String): MoleculeLookup? {
+        readDetails().firstOrNull { it.chemblId == id }?.let {
+            return MoleculeLookup(it, fromCache = true)
+        }
+        val summary = favorites.find(id)
             ?: readPages().firstNotNullOfOrNull { page -> page.page.items.firstOrNull { it.chemblId == id } }
+        return summary?.let { MoleculeLookup(it, fromCache = true, isSummary = true) }
+    }
 
     private fun readPages(): List<CachedPage> = store.getJson<List<CachedPage>>(PAGES_KEY).orEmpty()
 
@@ -102,5 +109,6 @@ internal class CachedMoleculeRepository(
         const val DETAILS_KEY = "chembl.details.v1"
         const val MAX_PAGES = 32
         const val MAX_DETAILS = 128
+        const val NETWORK_TIMEOUT_MS = 8_000L
     }
 }

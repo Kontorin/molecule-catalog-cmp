@@ -19,11 +19,14 @@ class MoleculeDetailViewModel(private val repository: MoleculeRepository, privat
     fun onRetry() {
         when (val current = state.value) {
             MoleculeDetailState.Failed -> loadMolecule()
-            is MoleculeDetailState.Loaded -> {
-                val failedParent = current.parent as? ParentState.Failed ?: return
-                val loadingParent = current.copy(parent = ParentState.Loading)
-                mutableState.value = loadingParent
-                viewModelScope.launch { loadParent(loadingParent, failedParent.id) }
+            is MoleculeDetailState.Loaded -> when (val parent = current.parent) {
+                ParentState.Unavailable -> loadMolecule()
+                is ParentState.Failed -> {
+                    val loadingParent = current.copy(parent = ParentState.Loading)
+                    mutableState.value = loadingParent
+                    viewModelScope.launch { loadParent(loadingParent, parent.id) }
+                }
+                else -> Unit
             }
             MoleculeDetailState.Loading, MoleculeDetailState.NotFound -> Unit
         }
@@ -45,7 +48,11 @@ class MoleculeDetailViewModel(private val repository: MoleculeRepository, privat
             val parentId = molecule.parentChemblId?.trim()?.takeIf { it.isNotEmpty() && it != molecule.chemblId }
             val detail = MoleculeDetailState.Loaded(
                 molecule,
-                if (parentId == null) ParentState.None else ParentState.Loading,
+                when {
+                    parentId != null -> ParentState.Loading
+                    lookup.isSummary -> ParentState.Unavailable
+                    else -> ParentState.None
+                },
                 fromCache = lookup.fromCache,
             )
             mutableState.value = detail
